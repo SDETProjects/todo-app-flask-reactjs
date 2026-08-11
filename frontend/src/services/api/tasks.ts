@@ -3,7 +3,16 @@ import { useAuthStore } from "@/stores/auth-store";
 import { Task } from "@/types/types";
 import axios from "axios";
 
-export const getTasksOnUserAPI = async () => {
+export interface TasksQueryParams {
+  q?: string;
+  status?: string;
+  tagId?: number;
+  due?: string;
+  sortBy?: string;
+  sortDir?: string;
+}
+
+export const getTasksOnUserAPI = async (params?: TasksQueryParams) => {
   const token = useAuthStore.getState().token;
 
   const response = await axios.get<Task[]>(
@@ -12,6 +21,7 @@ export const getTasksOnUserAPI = async () => {
       headers: {
         Authorization: `Bearer ${token}`,
       },
+      params,
     },
   );
 
