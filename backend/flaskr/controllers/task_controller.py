@@ -4,7 +4,7 @@ from sqlalchemy import select, and_, or_
 from sqlalchemy.exc import NoResultFound, SQLAlchemyError
 from flaskr.db import db
 from flaskr.models.tag_model import TagModel
-from flaskr.models.task_model import TaskModel
+from flaskr.models.task_model import TaskModel, TaskStatus
 from datetime import datetime, timezone, timedelta
 
 
@@ -61,7 +61,7 @@ class TaskController:
                     query = query.where(
                         and_(
                             TaskModel.due_date < start_of_today,
-                            TaskModel.status != 'TaskStatus.COMPLETED'
+                            TaskModel.status != TaskStatus.COMPLETED
                         )
                     )
                 elif due == 'none':
@@ -110,8 +110,11 @@ class TaskController:
     @staticmethod
     def toggle_archive(task_id):
         try:
+            user_id = get_jwt_identity()
             task = db.session.execute(
-                select(TaskModel).where(TaskModel.id == task_id)
+                select(TaskModel).where(
+                    and_(TaskModel.id == task_id, TaskModel.user_id == user_id)
+                )
             ).scalar_one()
 
             task.is_archived = not task.is_archived
@@ -145,8 +148,11 @@ class TaskController:
     @staticmethod
     def update(data, task_id):
         try:
+            user_id = get_jwt_identity()
             task = db.session.execute(
-                select(TaskModel).where(TaskModel.id == task_id)
+                select(TaskModel).where(
+                    and_(TaskModel.id == task_id, TaskModel.user_id == user_id)
+                )
             ).scalar_one()
 
             if not data.get("title") or not data["title"].strip():
@@ -170,8 +176,11 @@ class TaskController:
     @staticmethod
     def delete(task_id):
         try:
+            user_id = get_jwt_identity()
             task = db.session.execute(
-                select(TaskModel).where(TaskModel.id == task_id)
+                select(TaskModel).where(
+                    and_(TaskModel.id == task_id, TaskModel.user_id == user_id)
+                )
             ).scalar_one()
 
             db.session.delete(task)
