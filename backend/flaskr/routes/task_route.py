@@ -3,6 +3,8 @@ from flask_smorest import Blueprint
 from flask.views import MethodView
 from flaskr.controllers.task_controller import TaskController
 from flaskr.schemas.schema import TaskSchema, UpdateTaskSchema
+from webargs import fields, validate
+from webargs.flaskparser import parser
 
 bp = Blueprint("tasks", __name__)
 
@@ -23,7 +25,13 @@ class TasksOnUser(MethodView):
     @bp.response(200, TaskSchema(many=True))
     def get(self):
         """Protected route (JWT Required)"""
-        return TaskController.get_all_on_user()
+        args = parser.parse({
+            'q': fields.Str(required=False, missing=None),
+            'status': fields.Str(required=False, missing=None, validate=validate.OneOf(['PENDING', 'IN_PROGRESS', 'COMPLETED'])),
+            'tagId': fields.Int(required=False, missing=None),
+            'due': fields.Str(required=False, missing=None, validate=validate.OneOf(['all', 'today', 'overdue', 'none'])),
+        }, location='query')
+        return TaskController.get_all_on_user(q=args.get('q'), status=args.get('status'), tag_id=args.get('tagId'), due=args.get('due'))
 
 
 @bp.route("/tasks/user/archived")

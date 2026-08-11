@@ -1,35 +1,73 @@
 from flask_jwt_extended import get_jwt_identity
 from flask_smorest import abort
-from sqlalchemy import select
+from sqlalchemy import select, and_, or_
 from sqlalchemy.exc import NoResultFound, SQLAlchemyError
 from flaskr.db import db
 from flaskr.models.tag_model import TagModel
 from flaskr.models.task_model import TaskModel
+from datetime import datetime, timezone, timedelta
 
 
 class TaskController:
     @staticmethod
-    def get_all_on_user():
+    def get_all_on_user(q=None, status=None, tag_id=None, due=None):
         try:
             user_id = get_jwt_identity()
 
-            return (
-                db.session.query(
-                    TaskModel.id,
-                    TaskModel.title,
-                    TaskModel.content,
-                    TaskModel.status,
-                    TaskModel.priority,
-                    TaskModel.due_date,
-                    TaskModel.is_archived,
-                    TaskModel.created_at,
-                    TagModel.name.label("tag_name"),
+            query = db.session.query(
+                TaskModel.id,
+                TaskModel.title,
+                TaskModel.content,
+                TaskModel.status,
+                TaskModel.priority,
+                TaskModel.due_date,
+                TaskModel.is_archived,
+                TaskModel.created_at,
+                TagModel.name.label("tag_name"),
+            ).where(
+                and_(
+                    TaskModel.user_id == user_id,
+                    TaskModel.is_archived == False
                 )
-                .where(TaskModel.user_id == user_id)
-                .where(TaskModel.is_archived == False)
-                .join(TagModel, TaskModel.tag_id == TagModel.id)
-                .all()
-            )
+            ).join(TagModel, TaskModel.tag_id == TagModel.id)
+
+            if q:
+                query = query.where(
+                    or_(
+                        TaskModel.title.ilike(f"%{q}%"),
+                        TaskModel.content.ilike(f"%{q}%")
+                    )
+                )
+
+            if status:
+                query = query.where(TaskModel.status == status)
+
+            if tag_id:
+                query = query.where(TaskModel.tag_id == tag_id)
+
+            if due:
+                now = datetime.now(timezone.utc)
+                start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+                start_of_tomorrow = start_of_today + timedelta(days=1)
+
+                if due == 'today':
+                    query = query.where(
+                        and_(
+                            TaskModel.due_date >= start_of_today,
+                            TaskModel.due_date < start_of_tomorrow
+                        )
+                    )
+                elif due == 'overdue':
+                    query = query.where(
+                        and_(
+                            TaskModel.due_date < start_of_today,
+                            TaskModel.status != 'TaskStatus.COMPLETED'
+                        )
+                    )
+                elif due == 'none':
+                    query = query.where(TaskModel.due_date == None)
+
+            return query.all()
         except SQLAlchemyError:
             abort(500, message="Internal server error while fetching tasks on user")
 
