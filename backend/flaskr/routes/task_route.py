@@ -30,8 +30,17 @@ class TasksOnUser(MethodView):
             'status': fields.Str(required=False, missing=None, validate=validate.OneOf(['PENDING', 'IN_PROGRESS', 'COMPLETED'])),
             'tagId': fields.Int(required=False, missing=None),
             'due': fields.Str(required=False, missing=None, validate=validate.OneOf(['all', 'today', 'overdue', 'none'])),
+            'sortBy': fields.Str(required=False, missing='created_at', validate=validate.OneOf(['created_at', 'due_date', 'priority'])),
+            'sortDir': fields.Str(required=False, missing='desc', validate=validate.OneOf(['asc', 'desc'])),
         }, location='query')
-        return TaskController.get_all_on_user(q=args.get('q'), status=args.get('status'), tag_id=args.get('tagId'), due=args.get('due'))
+        return TaskController.get_all_on_user(
+            q=args.get('q'),
+            status=args.get('status'),
+            tag_id=args.get('tagId'),
+            due=args.get('due'),
+            sort_by=args.get('sortBy'),
+            sort_dir=args.get('sortDir')
+        )
 
 
 @bp.route("/tasks/user/archived")

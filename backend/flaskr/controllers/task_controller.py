@@ -10,7 +10,7 @@ from datetime import datetime, timezone, timedelta
 
 class TaskController:
     @staticmethod
-    def get_all_on_user(q=None, status=None, tag_id=None, due=None):
+    def get_all_on_user(q=None, status=None, tag_id=None, due=None, sort_by='created_at', sort_dir='desc'):
         try:
             user_id = get_jwt_identity()
 
@@ -66,6 +66,18 @@ class TaskController:
                     )
                 elif due == 'none':
                     query = query.where(TaskModel.due_date == None)
+
+            sort_field_map = {
+                'created_at': TaskModel.created_at,
+                'due_date': TaskModel.due_date,
+                'priority': TaskModel.priority,
+            }
+            sort_field = sort_field_map.get(sort_by, TaskModel.created_at)
+
+            if sort_dir == 'asc':
+                query = query.order_by(sort_field.asc())
+            else:
+                query = query.order_by(sort_field.desc())
 
             return query.all()
         except SQLAlchemyError:
