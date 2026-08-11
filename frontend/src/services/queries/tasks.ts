@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { getArchivedTasksOnUserAPI, getTasksOnUserAPI } from "../api/tasks";
+import { getArchivedTasksOnUserAPI, getTasksOnUserAPI, TasksQueryParams } from "../api/tasks";
 
-export const useGetTasksOnUserQuery = () => {
+export const useGetTasksOnUserQuery = (params?: TasksQueryParams) => {
   return useQuery({
-    queryKey: ["tasks"],
-    queryFn: getTasksOnUserAPI,
+    queryKey: ["tasks", params],
+    queryFn: () => getTasksOnUserAPI(params),
   });
 };
 

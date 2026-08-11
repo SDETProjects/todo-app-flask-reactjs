@@ -11,6 +11,12 @@ class TaskStatus(Enum):
     COMPLETED = "COMPLETED"
 
 
+class TaskPriority(Enum):
+    LOW = "LOW"
+    MEDIUM = "MEDIUM"
+    HIGH = "HIGH"
+
+
 class TaskModel(db.Model):
     __tablename__ = "tasks"
 
@@ -19,6 +25,9 @@ class TaskModel(db.Model):
     content: Mapped[str] = mapped_column(String(600), nullable=False)
     status: Mapped[TaskStatus] = mapped_column(
         SaEnum(TaskStatus), nullable=False, default=TaskStatus.PENDING
+    )
+    priority: Mapped[TaskPriority] = mapped_column(
+        SaEnum(TaskPriority), nullable=False, default=TaskPriority.MEDIUM
     )
     due_date: Mapped[datetime] = mapped_column(nullable=True)
     is_archived: Mapped[bool] = mapped_column(default=False, nullable=False)
