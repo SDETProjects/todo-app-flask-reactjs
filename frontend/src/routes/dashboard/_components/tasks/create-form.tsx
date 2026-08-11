@@ -32,7 +32,7 @@ export const CreateForm = () => {
   const mutation = useCreateTaskMutation();
   const form = useForm<TCreateFormSchema>({
     resolver: zodResolver(CreateFormSchema),
-    defaultValues: { title: "", content: "", tagId: "", status: "", dueDate: null },
+    defaultValues: { title: "", content: "", tagId: "", status: "", priority: "", dueDate: null },
   });
 
   const {
@@ -159,24 +159,58 @@ export const CreateForm = () => {
             )}
           />
         </div>
-        <FormField
-          control={form.control}
-          name="dueDate"
-          render={({ field }) => (
-            <FormItem className="space-y-1">
-              <FormLabel>Due Date (Optional)</FormLabel>
-              <FormControl>
-                <Input
-                  type="date"
-                  value={field.value || ""}
-                  onChange={(e) => field.onChange(e.target.value || null)}
+        <div className="grid gap-4 md:grid-cols-2">
+          <FormField
+            control={form.control}
+            name="priority"
+            render={({ field }) => (
+              <FormItem className="space-y-1">
+                <FormLabel>Priority</FormLabel>
+                <Select
+                  onValueChange={field.onChange}
+                  value={field.value}
                   disabled={isSubmitting}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                >
+                  <FormControl>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a priority..." />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectItem className="md:cursor-pointer" value="LOW">
+                      Low
+                    </SelectItem>
+                    <SelectItem className="md:cursor-pointer" value="MEDIUM">
+                      Medium
+                    </SelectItem>
+                    <SelectItem className="md:cursor-pointer" value="HIGH">
+                      High
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="dueDate"
+            render={({ field }) => (
+              <FormItem className="space-y-1">
+                <FormLabel>Due Date (Optional)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="date"
+                    value={field.value || ""}
+                    onChange={(e) => field.onChange(e.target.value || null)}
+                    disabled={isSubmitting}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
         <DialogFooter>
           <Button className="font-medium" type="submit" disabled={isSubmitting}>
             {isSubmitting ? (

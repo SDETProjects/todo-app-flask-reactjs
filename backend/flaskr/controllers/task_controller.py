@@ -19,6 +19,7 @@ class TaskController:
                     TaskModel.title,
                     TaskModel.content,
                     TaskModel.status,
+                    TaskModel.priority,
                     TaskModel.due_date,
                     TaskModel.is_archived,
                     TaskModel.created_at,
@@ -43,6 +44,7 @@ class TaskController:
                     TaskModel.title,
                     TaskModel.content,
                     TaskModel.status,
+                    TaskModel.priority,
                     TaskModel.is_archived,
                     TaskModel.created_at,
                     TagModel.name.label("tag_name"),
@@ -103,6 +105,7 @@ class TaskController:
             task.title = data["title"]
             task.content = data["content"]
             task.status = data["status"]
+            task.priority = data["priority"]
             if "due_date" in data:
                 task.due_date = data["due_date"]
 

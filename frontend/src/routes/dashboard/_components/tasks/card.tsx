@@ -1,6 +1,7 @@
 import { Task } from "@/types/types";
 import { TagBadge } from "../tags/tag-badge";
 import { StatusBadge } from "./status-badge";
+import { PriorityBadge } from "./priority-badge";
 import { ShowDialog } from "./show-dialog";
 import { EditDialog } from "./edit-dialog";
 import { Calendar, AlertCircle } from "lucide-react";
@@ -51,6 +52,7 @@ export const TaskCard = ({ task }: IProps) => {
       <div className="flex items-center gap-x-1 mb-2">
         <TagBadge name={task.tagName} />
         <StatusBadge status={task.status} />
+        <PriorityBadge priority={task.priority} />
       </div>
       {task.dueDate && (
         <div

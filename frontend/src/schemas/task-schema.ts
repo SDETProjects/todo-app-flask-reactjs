@@ -10,6 +10,7 @@ const FormSchema = z.object({
     .min(1, { message: "Content is required" })
     .max(600, { message: "Max length is 600 characters" }),
   status: z.string().min(1, { message: "Status is required" }),
+  priority: z.string().min(1, { message: "Priority is required" }),
   tagId: z.string().min(1, { message: "Tag is required" }),
   dueDate: z.string().nullable().optional(),
 });

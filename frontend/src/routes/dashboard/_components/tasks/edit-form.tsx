@@ -23,7 +23,7 @@ import { EditFormSchema, TEditFormSchema } from "@/schemas/task-schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useAuthStore } from "@/stores/auth-store";
-import { Status, Task } from "@/types/types";
+import { Status, Priority, Task } from "@/types/types";
 import { useUpdateTaskMutation } from "@/services/mutations/tasks";
 
 interface IProps {
@@ -38,10 +38,20 @@ export const EditForm = ({ task }: IProps) => {
     { value: "IN_PROGRESS", name: "In Progress" },
     { value: "COMPLETED", name: "Completed" },
   ];
+  const allPriority: { value: string; name: string }[] = [
+    { value: "LOW", name: "Low" },
+    { value: "MEDIUM", name: "Medium" },
+    { value: "HIGH", name: "High" },
+  ];
   const currentStatus: Record<Status, string> = {
     "TaskStatus.PENDING": "PENDING",
     "TaskStatus.IN_PROGRESS": "IN_PROGRESS",
     "TaskStatus.COMPLETED": "COMPLETED",
+  };
+  const currentPriority: Record<Priority, string> = {
+    "TaskPriority.LOW": "LOW",
+    "TaskPriority.MEDIUM": "MEDIUM",
+    "TaskPriority.HIGH": "HIGH",
   };
   const form = useForm<TEditFormSchema>({
     resolver: zodResolver(EditFormSchema),
@@ -49,6 +59,7 @@ export const EditForm = ({ task }: IProps) => {
       title: task.title,
       content: task.content,
       status: currentStatus[task.status],
+      priority: currentPriority[task.priority],
       dueDate: task.dueDate || null,
     },
   });
@@ -123,6 +134,38 @@ export const EditForm = ({ task }: IProps) => {
                 </FormControl>
                 <SelectContent>
                   {allStatus.map((item) => (
+                    <SelectItem
+                      key={item.name}
+                      className="md:cursor-pointer"
+                      value={item.value}
+                    >
+                      {item.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="priority"
+          render={({ field }) => (
+            <FormItem className="space-y-1">
+              <FormLabel>Priority</FormLabel>
+              <Select
+                onValueChange={field.onChange}
+                value={field.value}
+                disabled={isSubmitting}
+              >
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a priority..." />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {allPriority.map((item) => (
                     <SelectItem
                       key={item.name}
                       className="md:cursor-pointer"

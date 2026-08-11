@@ -8,11 +8,17 @@ export type Status =
   | "TaskStatus.IN_PROGRESS"
   | "TaskStatus.COMPLETED";
 
+export type Priority =
+  | "TaskPriority.LOW"
+  | "TaskPriority.MEDIUM"
+  | "TaskPriority.HIGH";
+
 export type Task = {
   id: number;
   title: string;
   content: string;
   status: Status;
+  priority: Priority;
   dueDate: string | null;
   createdAt: Date;
   tagName: string;
