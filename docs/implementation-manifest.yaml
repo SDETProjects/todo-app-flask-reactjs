@@ -1,0 +1,311 @@
+# docs/implementation-manifest.yaml
+manifest_version: "1.1"
+generated_at: "2026-08-11"
+repo:
+  upstream: "https://github.com/SDETProjects/todo-app-flask-reactjs"
+  app_name: "todo-app-flask-reactjs"
+  type: "brownfield"
+  local_root: "."
+
+jira_context:
+  epic:
+    key: "EPMCDMETST-56433"
+    name: "Advanced Task Organization"
+  stories:
+    - key: "EPMCDMETST-56434"
+      name: "Add Task Priority (DB + API + UI)"
+    - key: "EPMCDMETST-56435"
+      name: "Backend Search and Filter Parameters for GET /tasks/user"
+    - key: "EPMCDMETST-56436"
+      name: "Backend Sorting for GET /tasks/user"
+    - key: "EPMCDMETST-56437"
+      name: "Frontend Search/Filter/Sort Controls and Wiring"
+
+approved_design_docs:
+  architecture:
+    path: "docs/architecture.md"
+  hld:
+    path: "docs/hld.md"
+  lld:
+    path: "docs/lld.md"
+  wireframes:
+    path: "docs/wireframes.md"
+
+implementation_order:
+  rationale: >
+    Priority must exist in DB/model/schema before list sorting can include it; backend query params
+    must exist before frontend wiring can call them.
+  ordered_story_keys:
+    - "EPMCDMETST-56434"
+    - "EPMCDMETST-56435"
+    - "EPMCDMETST-56436"
+    - "EPMCDMETST-56437"
+
+build_and_test_commands:
+  # IMPORTANT: commands below are best-effort defaults. Validate against repo README/package.json.
+  frontend:
+    workdir: "frontend"
+    install: "npm ci"
+    dev: "npm run dev"
+    build: "npm run build"
+    unit_test: "npm test"
+    e2e: "npm run test:e2e"
+    notes: >
+      If npm scripts differ (common with Vite: dev/build/preview), update these to match
+      frontend/package.json. If Playwright is added, set e2e accordingly (e.g., npx playwright test).
+  backend:
+    workdir: "backend"
+    venv_create: "python -m venv .venv"
+    venv_activate: "source .venv/bin/activate"
+    install: "pip install -r requirements.txt"
+    run: "flask --app application run --port 5000"
+    migrate: "flask --app application db upgrade"
+    unit_test: "pytest"
+    notes: >
+      If Flask-Migrate entrypoints differ, update db commands accordingly.
+
+story_execution_handoffs:
+  - jira_key: "EPMCDMETST-56434"
+    name: "Add Task Priority (DB + API + UI)"
+    depends_on: []
+    enhancement_ids:
+      - "ENH-PRIORITY-001"
+    target_modules:
+      backend:
+        modify:
+          - path: "backend/flaskr/models/task_model.py"
+            purpose: "Add priority field (enum-like) to TaskModel with default." 
+          - path: "backend/flaskr/schemas/plain_schema.py"
+            purpose: "Expose and validate priority in PlainTaskSchema (data contract)."
+          - path: "backend/flaskr/schemas/schema.py"
+            purpose: "Ensure TaskSchema includes priority in dumps." 
+          - path: "backend/flaskr/controllers/task_controller.py"
+            purpose: "Persist priority on create/update; include priority in list projections."
+          - path: "backend/flaskr/routes/task_route.py"
+            purpose: "Ensure POST/PUT schemas accept priority; keep API contract consistent." 
+        create:
+          - path_glob: "backend/migrations/versions/*_add_priority_to_tasks.py"
+            purpose: "Alembic migration adding tasks.priority with server default MEDIUM." 
+      frontend:
+        modify:
+          - path: "frontend/src/types/types.ts"
+            purpose: "Add Priority union type; extend Task to include priority."
+          - path: "frontend/src/routes/dashboard/_components/tasks/card.tsx"
+            purpose: "Render priority badge on task cards."
+          - path: "frontend/src/routes/dashboard/_components/tasks/create-form.tsx"
+            purpose: "Add priority control defaulting to MEDIUM." 
+          - path: "frontend/src/routes/dashboard/_components/tasks/edit-form.tsx"
+            purpose: "Allow editing priority." 
+          - path: "frontend/src/schemas/task-schema.ts"
+            purpose: "Update zod schema to validate priority." 
+    acceptance_criteria:
+      - id: "AC-56434-01"
+        scenario: "Create task with priority"
+        gherkin: |
+          Given a signed-in user
+          When the user creates a task with priority "MEDIUM"
+          Then the task is created successfully
+          And the task response includes priority "MEDIUM"
+      - id: "AC-56434-02"
+        scenario: "Edit task priority"
+        gherkin: |
+          Given a signed-in user with an existing task
+          When the user updates the task priority to "HIGH"
+          Then the task is updated successfully
+          And the task response includes priority "HIGH"
+      - id: "AC-56434-03"
+        scenario: "Priority badge visible"
+        gherkin: |
+          Given a signed-in user viewing the dashboard
+          When tasks are displayed
+          Then each task card shows a priority badge (LOW|MEDIUM|HIGH)
+    definition_of_done:
+      - "DB migration applied; existing tasks get default priority."
+      - "API responses for /tasks/user include priority."
+      - "Create/Edit forms send priority and UI displays badge."
+    local_verification:
+      - name: "Backend migrate and run"
+        command: "cd backend && flask --app application db upgrade && flask --app application run --port 5000"
+      - name: "Frontend run"
+        command: "cd frontend && npm ci && npm run dev"
+
+  - jira_key: "EPMCDMETST-56435"
+    name: "Backend Search and Filter Parameters for GET /tasks/user"
+    depends_on:
+      - "EPMCDMETST-56434"
+    enhancement_ids:
+      - "ENH-SEARCH-001"
+      - "ENH-FILTER-001"
+    target_modules:
+      backend:
+        modify:
+          - path: "backend/flaskr/routes/task_route.py"
+            purpose: "Parse/validate query params q/status/tagId/due and pass to controller." 
+          - path: "backend/flaskr/controllers/task_controller.py"
+            purpose: "Compose SQLAlchemy query for search + filters (AND semantics)."
+    acceptance_criteria:
+      - id: "AC-56435-01"
+        scenario: "Search by title/content"
+        gherkin: |
+          Given a signed-in user with tasks titled "Buy milk" and "Pay bills"
+          When the user requests GET /api/v1/tasks/user?q=milk
+          Then the response status is 200
+          And only tasks matching "milk" in title or content are returned
+      - id: "AC-56435-02"
+        scenario: "Filter by status and tag"
+        gherkin: |
+          Given a signed-in user with tasks across multiple statuses and tags
+          When the user requests GET /api/v1/tasks/user?status=IN_PROGRESS&tagId=<tagId>
+          Then the response status is 200
+          And only tasks with status "IN_PROGRESS" and the given tag are returned
+      - id: "AC-56435-03"
+        scenario: "Filter by due bucket"
+        gherkin: |
+          Given a signed-in user with tasks due today, overdue, and with no due date
+          When the user requests GET /api/v1/tasks/user?due=today
+          Then only tasks due today are returned
+          When the user requests GET /api/v1/tasks/user?due=overdue
+          Then only overdue tasks are returned
+          When the user requests GET /api/v1/tasks/user?due=none
+          Then only tasks with no due date are returned
+    implementation_notes:
+      validation:
+        status_allowlist: ["PENDING", "IN_PROGRESS", "COMPLETED"]
+        due_allowlist: ["all", "today", "overdue", "none"]
+      controller_query_contract:
+        base_constraints:
+          - "TaskModel.user_id == get_jwt_identity()"
+          - "TaskModel.is_archived == False"
+        search:
+          fields: ["TaskModel.title", "TaskModel.content"]
+          operator: "ILIKE %term%"
+        filters:
+          status: "TaskModel.status == <status>"
+          tagId: "TaskModel.tag_id == <tagId>"
+          due:
+            today: "due_date in [start_of_today, start_of_tomorrow)"
+            overdue: "due_date < start_of_today AND status != COMPLETED"
+            none: "due_date IS NULL"
+    local_verification:
+      - name: "Run backend and curl search"
+        command: |
+          cd backend && flask --app application run --port 5000
+          # in another terminal (with a valid JWT):
+          curl -H "Authorization: Bearer <TOKEN>" "http://localhost:5000/api/v1/tasks/user?q=milk"
+
+  - jira_key: "EPMCDMETST-56436"
+    name: "Backend Sorting for GET /tasks/user"
+    depends_on:
+      - "EPMCDMETST-56435"
+    enhancement_ids:
+      - "ENH-SORT-001"
+    target_modules:
+      backend:
+        modify:
+          - path: "backend/flaskr/routes/task_route.py"
+            purpose: "Validate sortBy/sortDir allowlists; default when omitted." 
+          - path: "backend/flaskr/controllers/task_controller.py"
+            purpose: "Apply allowlisted order_by; default created_at desc." 
+    acceptance_criteria:
+      - id: "AC-56436-01"
+        scenario: "Default sort by created_at desc"
+        gherkin: |
+          Given a signed-in user with multiple tasks created at different times
+          When the user requests GET /api/v1/tasks/user
+          Then the tasks are returned sorted by createdAt descending by default
+      - id: "AC-56436-02"
+        scenario: "Sort by due_date"
+        gherkin: |
+          Given a signed-in user with tasks having different due dates
+          When the user requests GET /api/v1/tasks/user?sortBy=due_date&sortDir=asc
+          Then tasks are returned ordered by dueDate ascending
+      - id: "AC-56436-03"
+        scenario: "Invalid sortBy returns 400"
+        gherkin: |
+          Given a signed-in user
+          When the user requests GET /api/v1/tasks/user?sortBy=drop_table&sortDir=asc
+          Then the response status is 400
+          And an error message indicates sortBy is invalid
+    implementation_notes:
+      validation:
+        sortBy_allowlist: ["created_at", "due_date", "priority"]
+        sortDir_allowlist: ["asc", "desc"]
+      controller_sort_contract:
+        default: "created_at desc"
+        allowlist_mapping:
+          created_at: "TaskModel.created_at"
+          due_date: "TaskModel.due_date"
+          priority: "TaskModel.priority"
+        security: "Never interpolate raw strings into SQLAlchemy order_by."
+    local_verification:
+      - name: "Run backend and curl sorted list"
+        command: |
+          cd backend && flask --app application run --port 5000
+          # in another terminal (with a valid JWT):
+          curl -H "Authorization: Bearer <TOKEN>" "http://localhost:5000/api/v1/tasks/user?sortBy=priority&sortDir=desc"
+
+  - jira_key: "EPMCDMETST-56437"
+    name: "Frontend Search/Filter/Sort Controls and Wiring"
+    depends_on:
+      - "EPMCDMETST-56435"
+      - "EPMCDMETST-56436"
+    enhancement_ids:
+      - "ENH-UX-ORG-001"
+      - "ENH-FE-QUERY-001"
+    target_modules:
+      frontend:
+        modify:
+          - path: "frontend/src/services/api/tasks.ts"
+            purpose: "Support axios params for q/status/tagId/due/sortBy/sortDir." 
+          - path: "frontend/src/services/queries/tasks.ts"
+            purpose: "React Query key includes params; invalidate correctly." 
+          - path: "frontend/src/routes/dashboard/_components/tasks/section.tsx"
+            purpose: "Integrate toolbar state with query params; remove/limit client-only filtering." 
+          - path: "frontend/src/types/types.ts"
+            purpose: "Ensure Task includes priority and status typing supports API values." 
+        create:
+          - path: "frontend/src/routes/dashboard/_components/tasks/organization-toolbar.tsx"
+            purpose: "New toolbar component per wireframes (search/status/tag/due/sort)." 
+    acceptance_criteria:
+      - id: "AC-56437-01"
+        scenario: "Search updates results via API params"
+        gherkin: |
+          Given a signed-in user on the dashboard
+          When the user types "milk" into the search box
+          Then the app requests GET /api/v1/tasks/user with q=milk
+          And only matching tasks are displayed
+      - id: "AC-56437-02"
+        scenario: "Filters update results via API params"
+        gherkin: |
+          Given a signed-in user on the dashboard
+          When the user selects status "COMPLETED"
+          Then the app requests GET /api/v1/tasks/user with status=COMPLETED
+          And only completed tasks are displayed
+      - id: "AC-56437-03"
+        scenario: "Sort updates results via API params"
+        gherkin: |
+          Given a signed-in user on the dashboard
+          When the user selects Sort by "Priority" descending
+          Then the app requests GET /api/v1/tasks/user with sortBy=priority&sortDir=desc
+          And tasks appear sorted accordingly
+      - id: "AC-56437-04"
+        scenario: "Clear filters shows all active tasks"
+        gherkin: |
+          Given a signed-in user with filters applied
+          When the user clears filters
+          Then the app requests GET /api/v1/tasks/user without filter params (or due=all)
+          And all active tasks are displayed
+    local_verification:
+      - name: "Run FE against local API"
+        command: |
+          # terminal 1
+          cd backend && flask --app application run --port 5000
+          # terminal 2
+          cd frontend && npm ci && npm run dev
+
+risks_and_controls:
+  - risk: "Existing FE status type mismatch with API may surface when adding filtering by status"
+    mitigation: "Align frontend Status union to backend values (PENDING|IN_PROGRESS|COMPLETED) in frontend/src/types/types.ts; ensure forms map consistently."
+  - risk: "Sorting by due_date with NULL values may be inconsistent"
+    mitigation: "Document expected NULL ordering; if needed, implement explicit NULLS LAST behavior in SQLAlchemy expression."
+
